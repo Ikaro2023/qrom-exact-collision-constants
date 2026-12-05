@@ -1,5 +1,6 @@
 # Explicit Quantum Collision-Finding Constants in the Standard Bitstring XOR-QROM
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24871559.svg)](https://doi.org/10.5281/zenodo.24871559)
 [![Lean 4](https://img.shields.io/badge/Lean-v4.16.0-blue.svg)](https://lean-lang.org/)
 [![Axioms](https://img.shields.io/badge/Axioms-Standard%20Only-brightgreen.svg)](#verification--axiom-policy)
 [![Forbidden Tokens](https://img.shields.io/badge/Forbidden%20Tokens-0%20%2F%2043%20Modules-brightgreen.svg)](#verification--axiom-policy)

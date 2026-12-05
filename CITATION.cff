@@ -3,6 +3,7 @@ title: "Explicit Quantum Collision-Finding Constants in the Standard Bitstring X
 message: "If you use this Lean 4 formalization, exact constants, or publication artifact, please cite it using the metadata below."
 type: software
 version: "22.1.0"
+doi: "10.5281/zenodo.24871559"
 date-released: "2026-12-05"
 license: MIT
 keywords:
