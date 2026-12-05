@@ -1,0 +1,21 @@
+# Lean 4 / Lake build artifacts
+lean4_formal/.lake/
+*.olean
+*.ilean
+*.trace
+*.c
+*.o
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# LaTeX build intermediates
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

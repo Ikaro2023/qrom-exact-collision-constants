@@ -1,0 +1,411 @@
+\pdfoutput=1
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\def\UrlBreaks{\do\_\do\/\do\-\do\.}
+\def\UrlBigBreaks{}
+\newcommand{\lean}[1]{{\footnotesize\nolinkurl{#1}}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\Pr}
+\newcommand{\Pcomp}{P_{\mathrm{comp}}}
+\newcommand{\Pfind}{P_{\mathrm{find}}}
+\newcommand{\Cstack}{C_{\mathrm{stack}}^*}
+\newcommand{\Hprof}{H_{\mathrm{prof}}}
+\newcommand{\Bprof}{B_{\mathrm{prof}}}
+\newcommand{\Eprof}{E_{\mathrm{prof}}}
+
+\title{\textbf{Explicit Quantum Collision-Finding Constants in the Standard Bitstring XOR-QROM:}\\[4pt]
+\large Universal Bounds Below $0.342$, Deep Regime~2 Below $0.339$, Sharp Query-Free\\
+Readout, Gram Obstructions, and Machine-Checked Lean~4 Verification}
+
+\author{Robert Kadlec\\
+\small Masaryk University, Brno, Czech Republic\\
+\small \texttt{kadlecr@mail.muni.cz} \quad $\cdot$ \quad ORCID: \href{https://orcid.org/0009-0003-9245-8130}{0009-0003-9245-8130}}
+\date{December 5, 2026 (Release v22.1)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish explicit non-asymptotic and asymptotic bounds on the leading cubic constant for quantum collision finding in the literal standard bitstring XOR Quantum Random Oracle Model (XOR-QROM), where a $T$-query unitary algorithm queries a uniform random function $H : X \to \{0,1\}^n$ via $|x\rangle|y\rangle \mapsto |x\rangle|y \oplus H(x)\rangle$. All headline end-to-end upper bounds, finite-$M$ Schur criteria, rational certificates, and algebraic obstructions are machine-checked in Lean~4 (\texttt{v4.16.0}, 43 modules) using exclusively standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). First, we prove an exact sharp query-free readout inequality $\sqrt{\Pfind(\mathrm{out},\psi)} \le \sqrt{\Pcomp(\psi)} + \sqrt{2/2^n}$ with zero extra queries. Second, we prove a universal all-$T$ bound $2^n \Pcomp(T) \le c_{\mathrm{all}} T^3 + 2^{30} T^2$ with $c_{\mathrm{all}} = 40/(117\lambda^3) \approx 0.341972 < 0.342$ ($\lambda = 212973/212992$), tightening the asymptotic interval to $[0.324267, 0.341972]$. Third, combining an exact finite-$M$ sign-sensitive $4\times 4$ Schur completion, an exponential hyperplane tail at $\theta = 19/25$, a $C^1$ perturbation, and a freeze-subtraction induction, we prove unconditionally a Deep Regime~2 bound with $c_{\mathrm{deep}} \approx 0.338879 < 339/1000 < 40/117$. For a 256-bit random oracle, this yields $\Pfind(T) \le 0.338885/2^{64}$ for all $T \le 2^{64}$ and pure-cubic $\Pfind(T) \le 0.339\, T^3 / 2^{256}$ for all $T \ge 2^{44}$. Finally, we prove exact local certificates for the $\theta = 3/4$ bracket $[0.334821, 0.338516]$, $Y^*(5) \ge 36 - 4\sqrt{17}$, a $6\times 6$ Gram obstruction to lossless $V_6$ merging, an $L^2$-vs-$L^1$ deficit identity, and Regime-1 hyperplane reachability.
+\end{abstract}
+
+\section{Introduction, Prior Work, and Summary of Contributions}
+Quantum collision finding in a uniformly random function $H : X \to \{0,1\}^n$ of range size $M = 2^n$ is a fundamental benchmark of post-quantum symmetric cryptography. The Brassard--H{\o}yer--Tapp (BHT) algorithm~\cite{BHT1997,BHT1998} uses a classical table of $k$ queried outputs and $j$ Grover iterations to find a collision; under the standard bitstring XOR-QROM convention where each Grover membership phase-marking oracle requires two hash queries ($T = k + 2j + O(1)$) and $T^3 / M \to 0$ with $|X| \ge \Omega(T)$, the success probability scales as $4 j^2 k / M$, whose optimum $k \sim T/3$ yields the classical benchmark leading constant $\frac{4}{27} \approx 0.14815$. Aaronson and Shi~\cite{AaronsonShi2004} established the matching $\Omega(M^{1/3})$ query lower bound for 2-to-1 functions, and Zhandry~\cite{Zhandry2013} proved the first $O(T^3/M)$ non-asymptotic collision-success upper bound $C(T+1)^3 / M$ for uniformly random functions.
+
+Zhandry's compressed-oracle framework~\cite{Zhandry2019} subsequently provided a recording-based duality method that enabled non-asymptotic security analyses across multi-collisions~\cite{LiuZhandry2019}, lazy sampling~\cite{Czajkowski2019}, time--space tradeoffs~\cite{HamoudiMagniez2021}, compressed-oracle duality~\cite{DingZhandry2026}, and recent Isabelle/HOL formalizations of compressed oracles~\cite{UnruhAFP2025}. Yet even after these advances, the \emph{explicit leading cubic constant} $C^*$ in the standard bitstring XOR-QROM remained wide open: direct compressed-oracle triangle-inequality arguments yield leading constants around $1$ (or $\approx 4/9 = 0.444\ldots$ when charging step $t$ with $\sqrt{t/M}$), while constructive subspace-reflected Grover algorithms reach $8/27 \approx 0.29630$ (and our Coherent Coset Stack construction in Module~34 reaches $\Cstack \approx 0.324267$).
+
+\paragraph{Two physical regimes.}
+In the bitstring XOR-QROM over $Y = \F_2^n$, the query count $T$ relative to the output bit-length $n$ separates two distinct regimes:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Regime~1 ($r < n$, small-horizon linear-algebraic regime):} Any $r < n$ stored $n$-bit outputs lie inside a proper \emph{linear} hyperplane of $\F_2^n$ (Theorem~\ref{thm:regime1-puresign}), so a single nonzero query character $c \ne 0$ can align all $r$ signs ($|\xi| = 1$).
+\item \textbf{Deep Regime~2 ($T / n \to \infty$, large-horizon cryptographic regime):} An exponential quantum hyperplane dispersion bound (Module~29, instantiated at $\theta = 19/25$ and $\rho = 4981/5000$ in Module~39b) suppresses all nonzero hyperplane counts above $\lfloor \frac{19}{25} t\rfloor$ with probability at most $2(2^n - 1)\rho^t$. Quantitatively, setting $\kappa = -\ln(\rho)/4000 \approx 9.518 \times 10^{-7}$, the tail factor $(2^n - 1)\rho^{\lfloor T/4000\rfloor}$ decays exponentially once $T/n > \ln(2)/\kappa \approx 7.28 \times 10^5$---a regime comfortably satisfied by a 256-bit random oracle at cryptographic query budgets $T \ge 2^{29}$ (and in particular at $T = 2^{64}$).
+\end{itemize}
+
+\paragraph{Summary of contributions (Release v22.1).}
+Section~\ref{sec:model} fixes the formal bitstring XOR-QROM model and exact constants (Definition~\ref{def:constants}), Table~\ref{tab:prior-work} compares all headline constants across regimes, and Section~\ref{sec:audit} details our automated verification audit. Our five main contributions are:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Exact sharp query-free readout (Section~\ref{sec:readout}, Module~38):} We prove $\sqrt{\Pfind(\mathrm{out}, \psi)} \le \sqrt{\Pcomp(\psi)} + \sqrt{2/M}$ with zero extra oracle queries (matching Zhandry's Lemma~5 constant $\sqrt{2}$ without its two verification queries, and tightening our earlier Module~12 query-free $\sqrt{12}$ bound).
+\item \textbf{Exact finite-$M$ sign-sensitive $4\times 4$ physical Schur criterion (Section~\ref{sec:schur}, Module~38):} A sufficient finite-$M$ single-slot contraction criterion retaining exact $(r_+ - r_-)^2$ cancellation with zero finite-$M$ loss.
+\item \textbf{Universal all-$T$ bound ($c_{\mathrm{all}} < 0.342$) and Deep Regime~2 ($c_{\mathrm{deep}} < 0.339 < 40/117$) (Section~\ref{sec:e2e}, Modules~39a--39b, 41):} Machine-checked literal XOR-QROM bounds on both $\Pcomp$ and $\Pfind$, yielding for a 256-bit random oracle $\Pfind(T) \le 0.338885/2^{64}$ for all $T \le 2^{64}$ and pure-cubic $\Pfind(T) \le 0.339\, T^3 / 2^{256}$ for all $T \ge 2^{44}$.
+\item \textbf{Local $\theta = 3/4$ certificates, constructive witnesses, and exact Gram obstruction (Section~\ref{sec:obstructions}, Modules~35, 37, 40):} Formal local certificates supporting the outward-rounded continuous bracket $[0.334821, 0.338516]$, literal 5-query lower bound $Y^*(5) \ge 36 - 4\sqrt{17}$, and exact $6\times 6$ Gram-matrix negativity obstructing lossless $V_6$ branch merging.
+\item \textbf{Exact $L^2$-vs-$L^1$ deficit identity and Regime-1 hyperplane barrier (Section~\ref{sec:gap}, Modules~40--41):} An exact nonnegative pair-sum identity for the weighted Minkowski gap and linear hyperplane reachability for all $r < n$.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.085\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.155\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Work / Result & Model / Queries & Target & Leading Const. & Lower-Order / Tail & Regime \& Status \\
+\midrule
+BHT~\cite{BHT1997,BHT1998} & XOR, 2q/Grover & $\Pfind$ LB & $4/27 \approx 0.1481$ & $o(T^3/M)$ & $T \to \infty$, $T^3/M \to 0$ (paper) \\
+Subspace Grover & XOR, 1q/step & $\Pfind$ LB & $8/27 \approx 0.2963$ & $o(T^3/M)$ & Asymptotic LB (Module~24) \\
+Coset Stack & XOR, 1q/step & $\Pfind$ LB & $0.324267$ & $o(T^3/M)$ & Asymptotic LB (Module~34) \\
+Zhandry~\cite{Zhandry2019} & Comp.\ Oracle & $\Pcomp$ UB & $\approx 4/9$ (int.) / $1$ & Readout $+2$q & All $T$ (paper; AFP~\cite{UnruhAFP2025}) \\
+Module~30 + 38 & Literal XOR & $\Pfind$ UB & $6893/20000 = 0.34465$ & $\sqrt{2/M}$ readout & All $T \ge 1$, zero $O(T^2)$ (Lean E2E) \\
+Theorem~\ref{thm:all-T-342} & Literal XOR & $\Pfind$ UB & $c_{\mathrm{all}} \approx 0.341972$ & $2^{30}T^2/M$, $\sqrt{2/M}$ & All $T \ge 0$ (Lean E2E, Mod.~39b) \\
+Theorem~\ref{thm:deep-r2-339} & Literal XOR & $\Pfind$ UB & $c_{\mathrm{deep}} \approx 0.338879$ & $2^{30}T^2/M$, exp.\ tail & Deep R2 ($T/n \to \infty$, Lean E2E) \\
+Corollary~\ref{cor:256bit} & 256-bit RO & $\Pfind$ UB & $0.339$ (pure cubic) & None (all absorbed) & All $T \ge 2^{44}$ (Lean E2E, Mod.~41) \\
+\bottomrule
+\end{tabularx}
+\caption{Comparison of explicit collision-finding constants across query conventions and regimes. At $n = 256$, Module~30 ($0.34465\,T^3$) is tightest for $T < 1.86\times 10^{11} \approx 2^{37.4}$, Theorem~\ref{thm:deep-r2-339} is tightest for $T \ge 2^{37.4}$, and Corollary~\ref{cor:256bit} yields pure-cubic $0.339\,T^3/2^{256}$ for all $T \ge 2^{44}$ and $0.338885/2^{64}$ for all $T \le 2^{64}$.}
+\label{tab:prior-work}
+\end{table}
+
+\section{Formal Model, Exact Definitions, and Notation}
+\label{sec:model}
+Fix finite sets $A$ (ancilla), $X$ (domain), and $Y = \{0,1\}^n$ (represented in Lean as $\mathrm{Fin}\;n \to \mathrm{Bool}$) of cardinality $M = 2^n \ge 1$. A global state is a vector $\psi : A \times X \times Y \times (X \to Y) \to \C$ with $\sum_{a,x,y,H} |\psi(a,x,y,H)|^2 = 1$. Starting from the uniform oracle superposition $\psi_0 = U_{\mathrm{init}} |v_0\rangle \otimes |\mathrm{unif}\rangle$, where $v_0 : A \times X \times Y \to \C$ satisfies $\|v_0\|_2^2 = 1$ and $U_{\mathrm{init}}, U_0, \dots, U_{T-1}$ are arbitrary $H$-independent unitary matrices on $A \times X \times Y$ (no oracle-dependent advice or preprocessing), a $T$-query execution $\psi_T$ alternates the literal standard bitstring XOR query
+\[
+  O_{\mathrm{XOR}} : |a, x, y, H\rangle \;\longmapsto\; |a, x, y \oplus H(x), H\rangle
+\]
+with $U_t$ (\lean{execStdBitstringXorQROM}). Applying $H_{\mathrm{Had}}^{\otimes n}$ on the query-output register $Y$ conjugates $O_{\mathrm{XOR}}$ into the phase oracle $|a, x, c, H\rangle \mapsto \chi_c(H(x)) |a, x, c, H\rangle$, where $\chi_c(y) = (-1)^{\langle c, y\rangle}$.
+
+\begin{definition}[Literal Collision-Finding Probability and Compressed Collision Probability]
+\label{def:probs}
+For any deterministic output map $\mathrm{out} : A \to X \times X$ writing $\mathrm{out}(a) = (x_1(a), x_2(a))$, the literal collision-finding probability (\lean{stdCollisionFindProb}) is
+\[
+  \Pfind(\mathrm{out}, \psi)
+  \;=\; \sum_{a \in A} \sum_{x \in X} \sum_{y \in Y} \sum_{H : X \to Y}
+  \mathbf{1}\bigl[\,x_1(a) \ne x_2(a) \;\land\; H(x_1(a)) = H(x_2(a))\,\bigr]\, |\psi(a,x,y,H)|^2.
+\]
+General output POVMs reduce to deterministic $\mathrm{out}$ via standard Stinespring dilation into the ancilla $A$ followed by a final unitary $U_T$. In the compressed-oracle basis over databases $D : X \to \mathrm{Option}\,Y$, each slot is transformed by the unitary decompression isometry mapping $\bot$ to $s = M^{-1/2}\mathbf{1}_Y$ and each filled value $y \in Y$ to an orthonormal basis of $s^\perp$ (\lean{stdDecompIsom} in Module~10). Letting $\widehat{\psi}(a,x,y,D)$ be the transformed amplitudes and $\mathrm{Coll}(D) \iff \exists x_1 \ne x_2, \exists y \in Y,\; D(x_1) = D(x_2) = \mathrm{some}\,y$, the compressed collision probability (\lean{compCollisionProb}) is
+\[
+  \Pcomp(\psi) \;=\; \sum_{a,x,y,D} \mathbf{1}[\mathrm{Coll}(D)]\, |\widehat{\psi}(a,x,y,D)|^2.
+\]
+\end{definition}
+
+Note the edge cases directly handled by Definition~\ref{def:probs}: if $|X| < 2$ then $x_1(a) \ne x_2(a)$ never holds and $\Pfind = 0$; if $n = 0$ then $M = 1$, no nonzero character $c \ne 0$ exists, and all upper bounds remain valid without division by zero; if $T = 0$ then $\Pcomp(\psi_0) = 0$ and $\Pfind(\mathrm{out}, \psi_0) \le 1/M$.
+
+\begin{definition}[Asymptotic and Finite-Query Optimization Quantities]
+\label{def:constants}
+We fix precise terminology for the constants discussed across the paper:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Universal asymptotic constant $C^*$:} $C^* := \limsup_{T \to \infty} \sup_{n, A, X, U_{\mathrm{init}}, U, v_0, \mathrm{out}} \frac{2^n \Pfind(\mathrm{out}, \psi_T)}{T^3}$, taken over valid finite executions in the regime $T^3 / 2^n \to 0$.
+\item \textbf{Dual Recording-Operator (DRO) scalar infimum:} The infimum of continuous free-$(F,V)$ single-slot potential profiles satisfying the unsigned $2\times 2$ Schur PDE constraint; Module~33 establishes this infimum equals $40/117 = 0.34188034\ldots$ exactly.
+\item \textbf{Continuous $\theta$-capped scalar variational infimum $C_{\mathrm{scalar}}(\theta)$:} The infimum of continuous piecewise-smooth $(F,V)$ profiles satisfying the sign-sensitive Schur constraint under hyperplane cap $|\xi| \le \max(0, 2\theta - 1)$ on the active high-chart region.
+\item \textbf{Five-query compressed optimum $Y^*(5)$:} $Y^*(5) := \sup_{n, A, X, U_{\mathrm{init}}, U, v_0} 2^n \Pcomp(\psi_5)$ over all valid finite 5-query bitstring XOR-QROM executions. (Note that $\Pfind$ can exceed $\Pcomp$ by the readout gap; e.g., our 5-query witness achieves $2^n \Pfind \to 34$ while Module~34 upper-bounds $Y^*(5) \le 751351589/25000000 \approx 30.05406$.)
+\end{itemize}
+\end{definition}
+
+Throughout, $H$ denotes the random oracle, while $\Hprof, \Bprof, \Eprof$ denote the analytic profile functions of Section~\ref{sec:e2e}; $u_{\mathrm{vec}} : Y \to \R$ denotes a single-slot amplitude vector, while $(u, w)$ denote scaled trajectory coordinates.
+
+\section{Exact Sharp Query-Free Readout Inequality (\texorpdfstring{$\sqrt{2}$}{sqrt(2)})}
+\label{sec:readout}
+In Zhandry's original compressed-oracle extraction lemma~\cite[Lemma~5]{Zhandry2019}, converting a collision-finding adversary into a compressed-database collision incurs additive loss $\sqrt{k/M}$ (i.e., $\sqrt{2/M}$ for $k = 2$) at the expense of $k = 2$ additional oracle queries to verify the output pair. The theorem below achieves the exact same $\sqrt{2/M}$ constant with \emph{zero additional oracle queries}, also tightening our earlier query-free $\sqrt{12/M}$ bound from Module~12.
+
+\begin{theorem}[Exact Sharp Query-Free Readout Inequality --- Lean-Verified, Module~38]
+\label{thm:sharp-readout}
+For every finite $A, X$, every nonempty finite $Y$ of size $M = |Y|$, every output map $\mathrm{out} : A \to X \times X$, and every unit-norm global state $\psi$,
+\[
+  \sqrt{\Pfind(\mathrm{out}, \psi)} \;\le\; \sqrt{\Pcomp(\psi)} + \sqrt{\frac{2}{M}}.
+\]
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Fix $a \in A$ with $x_1(a) \ne x_2(a)$ (repeated addresses contribute zero to $\Pfind$) and condition on $(x, y, D_{\setminus\{x_1, x_2\}})$. Letting $s = M^{-1/2}\mathbf{1}_Y$, decompose the two-slot compressed state orthogonally into the both-filled component $c_{\mathrm{both}} \in s^\perp \otimes s^\perp$ and the remainder $s \otimes v_1 + v_2 \otimes s + \alpha\, s \otimes s$ with $v_1, v_2 \in s^\perp$. Because the single-slot decompression map preserves zero-sum vectors along each coordinate, the truth-table equal-output diagonal of $c_{\mathrm{both}}$ has squared norm bounded by the compressed equal-value diagonal norm, whose global sum is at most $\Pcomp(\psi)$. On the remainder, the constant vector $\alpha\, s \otimes s$ is orthogonal on the diagonal $(y,y)$ to the zero-sum vector $s \otimes v_1 + v_2 \otimes s$, giving diagonal squared norm
+\[
+  \frac{\|v_1 + v_2\|_2^2 + |\alpha|^2}{M}
+  \;\le\; \frac{2}{M}\bigl(\|v_1\|_2^2 + \|v_2\|_2^2 + |\alpha|^2\bigr).
+\]
+Summing orthogonally across $(a, x, y, D_{\setminus\{x_1, x_2\}})$ and applying the triangle inequality completes the proof (\lean{stdCollisionFindProb_sqrt_le_sqrt2}).
+\end{proof}
+
+\begin{remark}[Asymptotic Tightness of $\sqrt{2}$ for $n \ge 1$ --- Analytic Witness, Paper-Only]
+\label{rem:readout-sharp}
+For any bit-length $n \ge 1$ ($M = 2^n \ge 2$) and domain size $N = |X| \ge 3$, pick a nonzero character $c \in \F_2^n \setminus \{0\}$ and perform a single uniform phase query creating $N^{-1/2} \sum_{i \in X} \chi_c(H(i)) |i\rangle$. Measuring with the POVM $E_{ij} = \frac{1}{N-2} P(|i\rangle + |j\rangle)(\langle i| + \langle j|) P$ ($i < j$, $P = I - |\mathrm{unif}\rangle\langle\mathrm{unif}|$) and routing $I - P$ to a repeated address achieves $\Pfind = \frac{2(N-1)^2}{N^2 M} \to \frac{2}{M}$ as $N \to \infty$, while a 1-query state has $\Pcomp = 0$ identically.
+\end{remark}
+
+\section{Exact Finite-\texorpdfstring{$M$}{M} Sign-Sensitive \texorpdfstring{$4\times 4$}{4x4} Physical Schur Completion}
+\label{sec:schur}
+Fix a collision set $A \subseteq Y$ with $2|A| < M$ and a balanced character $\chi_c : Y \to \{\pm 1\}$ ($\sum_{y \in Y} \chi_c(y) = 0$). Set $r_+ = |A \cap \{\chi_c = 1\}|$, $r_- = |A \cap \{\chi_c = -1\}|$, and $r = r_+ + r_- = |A|$. Consider a single-slot compressed potential (\lean{singleSlotPotReal}) with pre-query weights $(b, f, g)$ on (blank, clean-filled, collision-filled) and post-query weights $(b', f', g')$, where $g = (1 - V)^{-1}$ and $g' = (1 - V')^{-1}$.
+
+\begin{theorem}[Sufficient Finite-$M$ Sign-Sensitive Schur Criterion --- Lean-Verified, Module~38]
+\label{thm:sign-sensitive-schur}
+Assume $0 \le f' \le f \le g'$, $0 \le V' < V < 1$, and $\Delta V = V - V' > 0$. If
+\begin{align*}
+  \frac{r}{M \Delta V} &\le b - f', &
+  \frac{r}{M \Delta V} &\le f - b', \\
+  \left(\frac{r_+ - r_-}{M \Delta V}\right)^{\!2}
+  &\le \left(b - f' - \frac{r}{M \Delta V}\right)\!\left(f - b' - \frac{r}{M \Delta V}\right),
+\end{align*}
+then for every real vector $u_{\mathrm{vec}} : Y \to \R$, the full $M$-dimensional physical single-slot potential contracts:
+\[
+  \mathrm{Pot}\bigl(\mathbf{1}_A g' + \mathbf{1}_{A^c} f',\, b',\, \chi_c u_{\mathrm{vec}}\bigr)
+  \;\le\; \mathrm{Pot}\bigl(\mathbf{1}_A g + \mathbf{1}_{A^c} f,\, b,\, u_{\mathrm{vec}}\bigr).
+\]
+Applying the real inequality separately to the real and imaginary parts of a complex slice $v : Y \to \C$ and summing lifts contraction directly to complex quantum amplitudes.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+From the exact $4\times 4$ block decomposition of the single-slot potential in coordinates $(x_0, x_1, z_+, z_-)$ plus perpendicular terms (nonnegative since $g > g'$ and $f \ge f'$, Module~10), complete the squares in $z_+$ and $z_-$ while retaining the nonnegative $(2r_\pm / M)(f - f') z_\pm^2$ terms. Using $0 \le f' \le f \le g' < g$, all three Riccati penalty fractions $(g - f')(g' - f')/(g - g')$, $(g - f)(g' - f)/(g - g')$, and $(g - f)(g' - f')/(g - g')$ are bounded above by $g g' / (g - g') = 1/\Delta V$ with zero finite-$M$ loss. The remaining $2\times 2$ form in $(x_0, x_1)$ is then dominated below by the displayed $2\times 2$ determinant condition (\lean{physical_one_query_fixed_of_sign_sensitive_schur}).
+\end{proof}
+
+\section{Universal All-\texorpdfstring{$T$}{T} (\texorpdfstring{$< 0.342$}{< 0.342}), Deep Regime~2 (\texorpdfstring{$< 0.339$}{< 0.339}), and 256-Bit Security}
+\label{sec:e2e}
+We recall the rational potential profile from Module~33 attaining the continuous unsigned scalar DRO infimum $40/117$. Set $\nu = 39/40$, $K = 10/39$, and $u_0 = 10/13$. On $0 \le u \le u_0$, define $f(u) = \nu u^2$, $\Hprof(u) = \frac{5}{13}u$, $\Bprof(u) = K/u$ (for $u > 0$), and $\Eprof(u) = 0$. On $u_0 \le u \le 1$, parameterize $u$ rationally by $a \in [0, 1]$:
+\begin{align*}
+  u(a) &= \tfrac{5}{13}\bigl(2 + 2a - 2a^2 + a^4 - \tfrac{2}{5}a^5\bigr), \\
+  f(u(a)) &= \tfrac{15}{26} + \tfrac{15}{13}\bigl(a - \tfrac{a^2}{2} - \tfrac{2a^3}{3} + \tfrac{a^4}{2} + \tfrac{a^5}{5} - \tfrac{a^6}{6}\bigr), \\
+  \Hprof(u(a)) &= \tfrac{50}{169} + \tfrac{100}{507}\bigl(a - \tfrac{3a^2}{2} + \tfrac{2a^3}{3} + \tfrac{a^4}{2} - \tfrac{3a^5}{5} + \tfrac{a^6}{6}\bigr), \\
+  \Bprof(u(a)) &= \frac{1}{3(1 + a)^2},
+\end{align*}
+with $\Eprof = \Hprof - \Bprof u^2/2 - K u$. On the physical domain $|w| \le u \le 1$, define $\Phi(u, w) = \Hprof(u) - \Bprof(u)(u - w)^2/2$ for $w \ge 0$ (continuously extended by $\Phi(0,0) = 0$) and $\Phi(u, w) = \Eprof(u) + K(u + w)$ for $w \le 0$.
+
+\paragraph{Shifted cutoff, seam handling, and global potential.}
+Fix the cutoff $a_{\max} = 7/8$, giving $\lambda := u(7/8) = 212973/212992$ and $f(\lambda) = 6814011/6815744 < 1$. For $T \ge 10^6$, set $S = (T + 2)/\lambda$, $h = 1/S$, $u = (T - t + r)h$, and $w = (T - t - r)h$. In the global compressed-database potential $W_\gamma(t, D)$ (with $\gamma \in \{0, 1\}$), any colliding database $D$ of size $r \le t + 1$ carries weight $(1 - v(t, r - 1))^{-1}$ and any non-colliding database of size $r$ carries weight $F_\gamma(t, r)$, where
+\[
+  v(t, r) = f(u + 2h) - f\bigl((-w)_+ + 2h\bigr), \qquad
+  F_\gamma(t, r) = \frac{S^3}{M}\Bigl[\Phi_\gamma(u, w) + 2^{27} h^2 (T - t)\Bigr].
+\]
+On the trivial branch where the target upper bound is $\ge 1$, $\Pcomp \le 1$ holds immediately; on the nontrivial branch, $M > c T^3 + 2^{30} T^2 > 2T \ge 2r$, guaranteeing Theorem~\ref{thm:sign-sensitive-schur}'s hypothesis $2r < M$. Across the low/high seam $u = u_0 = 10/13$ (for $w > 0$), $\Hprof$ and $\Bprof$ join continuously with a favorable one-sided derivative jump $\partial_u \Phi(u_0^+, w) - \partial_u \Phi(u_0^-, w) = -\frac{5}{39} + \frac{13}{60}(u_0 - w)^2 \le 0$; our Lean core (Module~39a) handles seam-crossing intervals via a dedicated split-interval lemma rather than a $C^1$ Taylor expansion, and uses Cauchy's mean value theorem directly on $(u(a), \Phi_\gamma(u(a), w'))$ to absorb all high-chart Lipschitz errors ($< 2^{25} h^2$) into the $2^{27} h^2$ drift. For $1 \le T < 10^6$, Module~30's zero-$O(T^2)$ curve $\frac{6893}{20000} T^3 / M$ already lies strictly below $(c T^3 + 2^{30} T^2)/M$.
+
+\paragraph{Deep Regime~2 perturbation and coordinate lifting.}
+In the high-chart Schur test with $q = d/(4 D_0)$, $D_0 = \frac{3}{2}(1+a)$, and $L = \Bprof(a) d$, completing the square yields the exact single-square identity
+\[
+  A_{\mathrm{high}}(a, d) - \left(q + \frac{\xi^2 q^2}{L - q}\right)
+  \;=\; \alpha_*(a)\bigl(d - d_*(a)\bigr)^2 + \frac{d(1 - \xi^2)}{6(1 - a)},
+\]
+with $d_*(a) = \frac{10}{13}(1 - a^2)^2$ and $\alpha_*(a) = \frac{13}{30(1 - a)^3(1 + a)^4}$. Under the hyperplane cap $r_+, r_- \le \theta t$ at $\theta = 19/25$ (or automatically for $t < T/4000$), we obtain $d(1 - \xi^2) \ge 4\theta(1 - \theta)(d - d_0)$ with $d_0 = \frac{19}{3}(1 - u)$, yielding the exact degree-5 slack polynomial
+\[
+  R_{76}(a) \;=\; \frac{76(a - 1)(342 a^4 + 6118 a^3 - 4073 a^2 - 15632 a + 3717)}{3046875}.
+\]
+To obtain a $C^1$ antiderivative with global 1-Lipschitz slope on $[0, 7/8]$, we define $r_{\mathrm{cont}}(a)$ to be $0$ on $[0, 23/100]$, the linear ramp $\frac{6783}{20800}(a - \frac{23}{100}) \le R_{76}(a)$ on $[23/100, 1/4]$, and $R_{76}(a)$ on $[1/4, 7/8]$, with $J_{\mathrm{cont}}(a) = \int_0^a u'(x)\, r_{\mathrm{cont}}(x)\, dx$. Lifting $J_{\mathrm{cont}}$ to the $u$-coordinate via
+\[
+  \widehat{J}(u) \;=\;
+  \begin{cases}
+    0, & 0 \le u \le 10/13, \\
+    J_{\mathrm{cont}}(a(u)), & 10/13 < u \le \lambda,
+  \end{cases}
+\]
+(corresponding to \lean{JExt} in Module~39a), we set $\Phi_\gamma(u, w) = \Phi(u, w) - \gamma \widehat{J}(u)$. On good contexts ($\gamma = 1$, $t < T/4000$ or $\max(r_+, r_-) \le \frac{19}{25} t$), Theorem~\ref{thm:sign-sensitive-schur} contracts with zero defect. On rare bad contexts ($t \ge T/4000$ and some nonzero hyperplane exceeds $\lfloor \frac{19}{25} t\rfloor$ entries), freezing the subtraction at $C_{\mathrm{fr}} = (S^3/M) \widehat{J}(u - h)$ recovers the unperturbed $\gamma = 0$ crossed drops with slice defect at most $(2S^2/M)\sum_y |u_{\mathrm{vec}}(y)|^2$. Summing over bad contexts via Module~29's exponential hyperplane Chernoff bound instantiated at $(\mu, \theta, \rho) = (23/20, 19/25, 4981/5000)$ gives our two main end-to-end theorems.
+
+\begin{theorem}[Universal All-$T$ Bound with $c_{\mathrm{all}} < 0.342$ --- Lean-Verified, Modules~39a--39b]
+\label{thm:all-T-342}
+For every $n, T \ge 0$, every finite $A, X$, every $T$-query unitary algorithm $(U_{\mathrm{init}}, U)$ in the literal standard bitstring XOR-QROM, and every $\mathrm{out} : A \to X \times X$,
+\begin{align*}
+  2^n \Pcomp(T) &\;\le\; c_{\mathrm{all}}\, T^3 + 2^{30} T^2, \\
+  \Pfind(T) &\;\le\; \left(\sqrt{\frac{c_{\mathrm{all}}\, T^3 + 2^{30} T^2}{2^n}} + \sqrt{\frac{2}{2^n}}\right)^{\!2},
+\end{align*}
+where
+\[
+  c_{\mathrm{all}}
+  \;=\; \frac{40}{117\lambda^3}
+  \;=\; \frac{29730794415063040}{86939303191301853}
+  \;=\; 0.34197185\ldots \;<\; \frac{171}{500} \;=\; 0.342.
+\]
+Consequently, the universal asymptotic leading constant satisfies $C^* \le c_{\mathrm{all}} < 0.342$.
+\end{theorem}
+
+\begin{theorem}[Deep Regime~2 Bound Breaking $40/117$ Below $0.339$ --- Lean-Verified, Modules~39a--39b, 41]
+\label{thm:deep-r2-339}
+Under the same universal hypotheses as Theorem~\ref{thm:all-T-342}, define
+\[
+  B_{\mathrm{deep}}(n, T)
+  \;=\; \frac{c_{\mathrm{deep}}\, T^3 + 2^{30} T^2 + 144(2^n - 1)\, T^3 \bigl(\frac{4981}{5000}\bigr)^{\lfloor T/4000\rfloor}}{2^n},
+\]
+where the closed-form rational constant (conservatively dropping the positive ramp integral $J_{\mathrm{cont}}(1/4) = 140530178173/5200000000000000$, Module~41) is
+\begin{align*}
+  c_{\mathrm{deep}}
+  &\;=\; \frac{\Hprof(\lambda) - \bigl(J_{\mathrm{cont}}(7/8) - J_{\mathrm{cont}}(1/4)\bigr)}{\lambda^3} \\
+  &\;=\; \frac{618700761229131776}{1825725367017338913}
+  \;=\; 0.33887942\ldots \;<\; \frac{339}{1000} \;<\; \frac{40}{117}.
+\end{align*}
+Then $\Pcomp(T) \le B_{\mathrm{deep}}(n, T)$ and $\Pfind(T) \le \bigl(\sqrt{B_{\mathrm{deep}}(n, T)} + \sqrt{2/2^n}\bigr)^2$. In particular, along any Deep Regime~2 sequence with $T/n \to \infty$ (quantitatively $T/n > \ln(2)/\kappa \approx 7.28\times 10^5$), $\limsup 2^n \Pcomp(T)/T^3 \le c_{\mathrm{deep}} < 339/1000 < 40/117$.
+\end{theorem}
+
+\begin{corollary}[Concrete 256-Bit Random-Oracle Security --- Lean-Verified, Modules~39b \& 41]
+\label{cor:256bit}
+For a 256-bit random oracle ($n = 256$) and every unitary algorithm $(U_{\mathrm{init}}, U, v_0, \mathrm{out})$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Every $T \le 2^{64}$ (two-branch bound):} Combining Theorem~\ref{thm:all-T-342} on $T \le 2^{63}$ (giving $\Pfind(T) < 0.063/2^{64}$) with Theorem~\ref{thm:deep-r2-339} on $2^{63} < T \le 2^{64}$ (where $(4981/5000)^{\lfloor T/4000\rfloor} \le 2^{-512}$, so the exponential tail is $\le 144/2^{320}$) yields
+\[
+  \Pfind(T) \;\le\; \frac{338885 / 1000000}{2^{64}} \;<\; \frac{0.339}{2^{64}} \;<\; \frac{40 / 117}{2^{64}}
+\]
+(and Theorem~\ref{thm:all-T-342} alone yields $\Pfind(T) \le \frac{341975/1000000}{2^{64}} < \frac{0.342}{2^{64}}$).
+\item \textbf{Every $T \ge 2^{44}$ (pure-cubic ceiling, Module~41):} All $O(T^2)$, exponential-tail, and $\sqrt{2}$ readout terms are completely absorbed into the cubic constant, yielding unconditionally
+\[
+  \Pfind(T) \;\le\; \frac{339}{1000} \cdot \frac{T^3}{2^{256}}.
+\]
+\end{enumerate}
+\end{corollary}
+
+\section{Local \texorpdfstring{$\theta = 3/4$}{theta = 3/4} Certificates, Constructive Witnesses, and the \texorpdfstring{$T=5$}{T=5} Gram Obstruction}
+\label{sec:obstructions}
+At the critical physical hyperplane threshold $\theta = 3/4$, the completed-square slack polynomial is $R_{75}(a) = \frac{1}{1664}(a-1)(15a^4 + 252a^3 - 166a^2 - 644a + 143)$.
+
+\begin{theorem}[Exact Local $\theta = 3/4$ Polynomial and Pointwise Certificates --- Lean-Verified, Module~40]
+\label{thm:theta75-local}
+On $a \in [1/4, 1]$, $R_{75}(a) \ge 0$, its exact antiderivative $J_{75}(a)$ with $J_{75}(1/4) = 0$ satisfies $J_{75}'(a) = u'(a) R_{75}(a)$ and $J_{75}(1) = 534209985/158779572224$, and $\frac{40}{117} - J_{75}(1) = \frac{483744640055}{1429016150016} = 0.338515866\ldots$. Moreover, the local sign-sensitive Schur pointwise inequality holds at the speed-parameterized test vector $(\sqrt{(1+s)/2}, -\sqrt{(1-s)/2})$, and the rational endpoints satisfy
+\[
+  0.334821844\ldots \;=\; \left(\frac{37032827}{64000000}\right)^{\!2}
+  \;<\; \frac{483744640055}{1429016150016} \;<\; \frac{40}{117}.
+\]
+\end{theorem}
+
+\begin{remark}[Global $\theta = 3/4$ Variational Bracket --- Analytic Consequence of Theorem~\ref{thm:theta75-local}]
+\label{rem:theta75-global}
+Integrating the local pointwise inequality of Theorem~\ref{thm:theta75-local} over the 48-interval monotone path yields the lower endpoint $(37032827/64000000)^2$, while joining $0$ on $[0, 1/4]$ to $J_{75}$ on $[1/4, 1]$ yields a continuous piecewise-smooth (note $R_{75}(1/4) = 18723/1703936 > 0$, hence a derivative jump at $a = 1/4$, not $C^1$) upper profile with value $483744640055/1429016150016$. Outwardly rounded to six decimals, the continuous $\theta = 3/4$ variational constant lies in $[0.334821,\, 0.338516]$. Note that Theorem~\ref{thm:theta75-local} formally verifies the local algebraic certificates and rational endpoints in Lean~4; the global integration/infimum bridge is proved analytically.
+\end{remark}
+
+\paragraph{Literal constructive witnesses.}
+Module~37 formalizes an explicit 3-query standard bitstring XOR-QROM algorithm beating the $8/27$ subspace-Grover asymptotic benchmark (\lean{unconditional_literal_T3_all_n_ge_10_beats_8_27_and_3_10}). Module~35 formalizes an explicit unitary 5-query algorithm (\lean{fiveU}, \lean{fiveV0}, with unitarity and normalization formally proved in Module~35) achieving $\lim 2^n \Pfind = 34$; composing with Theorem~\ref{thm:sharp-readout} in Module~40 certifies that for every $\varepsilon > 0$ there exist finite $(n, d)$ with $2^n \Pcomp(5) > (\sqrt{34} - \sqrt{2})^2 - \varepsilon = 36 - 4\sqrt{17} - \varepsilon \approx 19.5076 - \varepsilon$, hence $Y^*(5) \ge 36 - 4\sqrt{17}$ (\lean{unconditional_literal_T5_comp_approaches_36_sub_4sqrt17}).
+
+Meanwhile, substituting the per-oracle overlap $g = (2 + \sqrt{3})/(3\sqrt{2})$ of the symmetrized 6-branch $V_6$ rotation into the scalar unordered objective yields $29.8683 > 15 + \sqrt{221}$ (Module~36). The next theorem establishes an exact algebraic obstruction to lifting this per-oracle overlap via a lossless multi-branch merge ansatz.
+
+\begin{theorem}[$T = 5$ $V_6$ Gram-Matrix Negativity --- Lean-Verified, Module~40]
+\label{thm:gram-obstruction}
+Let $G_A \in \R^{6\times 6}$ be the Gram matrix of the six normalized unordered-triple incidence columns (\lean{GAIncidenceMat}, satisfying $G_A \mathbf{1} = 2\mathbf{1}$), and set $g = (2 + \sqrt{3})/(3\sqrt{2})$. Then
+\[
+  \mathbf{1}^\top (I_6 - g^2 G_A) \mathbf{1} \;=\; 6(1 - 2g^2) \;=\; \frac{6(2 - 4\sqrt{3})}{9} \;<\; -3 \;<\; 0.
+\]
+Hence $I_6 - g^2 G_A \not\succeq 0$ (\lean{T5_V6_lossless_merge_gram_obstruction}).
+\end{theorem}
+
+\begin{corollary}[Obstruction to the Lossless $V_6$ Merge Ansatz --- Analytic Bridge]
+\label{cor:gram-bridge}
+Suppose an $H$-independent unitary (with arbitrary ancilla workspace) maps six orthonormal branch states $\{e_i\}_{i=1}^6$ to $g a_i + r_i$, where $\operatorname{Gram}(a_1,\dots,a_6) = G_A$ and the residuals $\{r_i\}_{i=1}^6$ lie orthogonal to $\mathrm{span}\{a_i\}$. By unitarity, $\langle r_i, r_j \rangle = \delta_{ij} - g^2 (G_A)_{ij}$, so $\operatorname{Gram}(r_1,\dots,r_6) = I_6 - g^2 G_A$ must be positive semidefinite regardless of workspace dimension---contradicting Theorem~\ref{thm:gram-obstruction}.
+\end{corollary}
+
+\section{Weighted Minkowski Deficit, Regime-1 Linear Hyperplanes, and Open Problems}
+\label{sec:gap}
+Two formal structural theorems in Modules~40 and~41 illuminate why the universal gap $[\Cstack \approx 0.324267,\; c_{\mathrm{all}} \approx 0.341972]$ remains open:
+
+\begin{theorem}[Weighted Minkowski Deficit and Regime-1 Linear Hyperplanes --- Lean-Verified, Modules~40--41]
+\label{thm:regime1-puresign}
+\leavevmode
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item For every $m \ge 0$, nonnegative depth increments $\Delta r_k \ge 0$ (with cumulative depths $R_j = \sum_{k \le j} \Delta r_k$), and step gains $h_j \ge 0$,
+\begin{align*}
+  \left(\sum_{j=0}^{m-1} \sqrt{R_j}\, h_j\right)^{\!2}
+  &- \sum_{k=0}^{m-1} \Delta r_k \left(\sum_{j=k}^{m-1} h_j\right)^{\!2} \\
+  &\;=\; 2 \sum_{0 \le j < \ell < m} h_j h_\ell \sqrt{R_j}\bigl(\sqrt{R_\ell} - \sqrt{R_j}\bigr) \;\ge\; 0.
+\end{align*}
+\item For every $r < n$ and every family of $r$ vectors $v_1, \dots, v_r \in \F_2^n$, there exists $c \in \F_2^n \setminus \{0\}$ such that $\chi_c(v_i) = 1$ for all $i \in \{1, \dots, r\}$ (i.e., all $r$ vectors lie in a proper linear hyperplane of $\F_2^n$, giving $r_- = 0$ and $|\xi| = 1$).
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Structural Implications --- Interpretive]
+Part~(1) isolates a concrete coherence-loss mechanism separating orthogonal-depth $L^2$ accumulation (used in Coset Stack) from rank-1 $L^1$ scalar potential collapse, with exact equality when $m = 1$ or all active steps share the same depth. Part~(2) implies that no strict angular cap $|\xi| < 1$ can hold uniformly over all local configurations with $r < n$ in Regime~1, explaining why breaking $40/117$ in Deep Regime~2 requires the global hyperplane dispersion tail of Theorem~\ref{thm:deep-r2-339}.
+\end{remark}
+
+\begin{openproblem}
+\leavevmode
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item Narrow the universal asymptotic interval $C^* \in [0.324267,\, 0.341972]$ (and clarify whether a vanishing-cutoff family $\lambda \to 1^-$ lowers the discrete universal ceiling to $40/117 = 0.341880$, or whether multi-step coherent bounds / rolling-block algorithms separate $C^*$ from both endpoints).
+\item Determine the exact unrestricted 5-query compressed optimum $Y^*(5)$ inside $[36 - 4\sqrt{17},\allowbreak\; 751351589/25000000]$ via the full Walsh-basis SDP.
+\item Determine the exact continuous $\theta = 3/4$ variational infimum $C_{\mathrm{scalar}}(3/4) \in [0.334821,\allowbreak\; 0.338516]$ (in particular, deciding whether $C_{\mathrm{scalar}}(3/4) < 0.335$).
+\end{enumerate}
+\end{openproblem}
+
+\section{Machine-Checked Lean~4 Verification Audit and Reproducibility}
+\label{sec:audit}
+All Lean-labeled results in Sections~\ref{sec:readout}--\ref{sec:gap} are formalized in Lean~4 (\lean{leanprover/lean4:v4.16.0}, Mathlib commit \lean{a6276f4c6097675b1cf5ebd49b1146b735f38c02}) across 43 registered top-level modules (plus 13 transitive helper modules, 56 \texttt{.lean} files total) inside \lean{lean4_formal/QROMExactConstants/}. The automated harness \lean{publication_package/verify_all.py} enforces six reproducible checks:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item Verifies all 43 registered modules alongside exact \texttt{lean-toolchain} and Mathlib commit pins, and scans 100\% of all 56 \texttt{.lean} library files (comment- and string-stripped) for \textbf{0} occurrences of logical escapes (\texttt{sorry}, \texttt{admit}, \texttt{sorryAx}, \texttt{native\_decide}, \texttt{ofReduceBool}, \texttt{trustCompiler}, \texttt{debug.skipKernelTC}, \texttt{unsafe}, \texttt{implemented\_by}, \texttt{extern}, custom \texttt{axiom}) and \textbf{0} resource-policy overrides (\texttt{maxHeartbeats}, \texttt{maxRecDepth}; reported as build hygiene separate from logical soundness).
+\item Compiles the umbrella library via \texttt{lake build QROMExactConstants} with exit code~0.
+\item Runs \texttt{lake env lean audit\_axioms.lean}, enforcing exact 1-to-1 matching of all unique audited directives against expected symbols, cross-checking every Lean symbol in Table~\ref{tab:traceability} against the audited pure-axiom set, and confirming every theorem's transitive axiom set is a subset of $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$.
+\item Independently recomputes all headline rational constants in exact Python \texttt{Fraction} arithmetic and optionally emits a SHA-256 release manifest (\texttt{SHA256SUMS.txt}).
+\end{enumerate}
+Per standard Lean validation practice, \texttt{\#print axioms} certifies logical dependency purity; semantic fidelity between prose and formal statements is audited directly via Definition~\ref{def:probs} and Table~\ref{tab:traceability}.
+
+\paragraph{AI-assistance provenance and licensing.}
+AI coding and reasoning assistants were used during exploratory search, proof engineering, and adversarial manuscript review; every Lean-labeled claim in this paper is independently kernel-checked by Lean~4 (\texttt{v4.16.0}) under pure standard axioms, and all rational constants are independently verified by \lean{verify_all.py}. All original Lean~4 modules and verification scripts are released under the MIT License; the manuscript and documentation are released under CC-BY-4.0.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Paper Result & Verification Tier & Module & Formal Lean~4 Theorem Symbol \\
+\midrule
+Thm.~\ref{thm:sharp-readout} ($\sqrt{2}$ readout) & Lean E2E & Mod.~38 & \lean{stdCollisionFindProb_sqrt_le_sqrt2} \\
+Zero-$O(T^2)$ $0.34465$ + $\sqrt{2}$ & Lean E2E & Mod.~30, 38 & \lean{unconditional_std_bitstring_xor_qrom_6893_20000_sharp_readout} \\
+Thm.~\ref{thm:sign-sensitive-schur} ($4\times 4$ Schur) & Lean Finite-$M$ & Mod.~38 & \lean{physical_one_query_fixed_of_sign_sensitive_schur} \\
+Thm.~\ref{thm:all-T-342} (All-$T$ $\Pcomp$) & Lean E2E & Mod.~39b & \lean{unconditional_comp_all_T_lt_342} \\
+Thm.~\ref{thm:all-T-342} (All-$T$ $\Pfind$) & Lean E2E & Mod.~39b & \lean{unconditional_std_bitstring_xor_qrom_all_T_lt_342} \\
+Thm.~\ref{thm:deep-r2-339} (Deep R2 $< 0.339$) & Lean E2E & Mod.~39b & \lean{unconditional_std_bitstring_xor_qrom_deep_regime2_lt_339} \\
+Hyperplane $\theta = 19/25$ tail & Lean E2E & Mod.~39b & \lean{unconditional_std_xor_qrom_076_hyperplane_exp_tail} \\
+Cor.~\ref{cor:256bit} (256b $\forall T \le 2^{64}$) & Lean E2E & Mod.~39b & \lean{concrete_256bit_qrom_2pow64_security_lt_339}, \lean{concrete_256bit_qrom_2pow64_security_lt_342} \\
+Cor.~\ref{cor:256bit} (256b $\forall T \ge 2^{44}$) & Lean E2E & Mod.~41 & \lean{concrete_256bit_qrom_pure_cubic_lt_339} \\
+Best-of-three regimes & Lean E2E & Mod.~41 & \lean{unconditional_std_bitstring_xor_qrom_best_of_three} \\
+Exact $c_{\mathrm{all}}, c_{\mathrm{deep}}$ formulas & Lean Exact & Mod.~41 & \lean{cAll342_eq_exact_rational}, \lean{cDeep339_eq_exact_tail_integral_ratio} \\
+Literal $T=3$ beats $8/27$ & Lean E2E & Mod.~37 & \lean{unconditional_literal_T3_all_n_ge_10_beats_8_27_and_3_10} \\
+Literal $T=5$ ($Y^*(5) \ge 36 - 4\sqrt{17}$) & Lean E2E & Mod.~35, 40 & \lean{unconditional_literal_T5_comp_approaches_36_sub_4sqrt17} \\
+Thm.~\ref{thm:theta75-local} / Rem.~\ref{rem:theta75-global} & Lean Local Cert.\ + Analytic Bridge & Mod.~40 & \lean{theta75_variational_upper_bound}, \lean{theta75_variational_pointwise_lb_and_bracket} \\
+Thm.~\ref{thm:gram-obstruction} / Cor.~\ref{cor:gram-bridge} & Lean Algebraic + Analytic Bridge & Mod.~40 & \lean{T5_V6_lossless_merge_gram_obstruction} \\
+Thm.~\ref{thm:regime1-puresign} ($L^2$/$L^1$, R1) & Lean Algebraic & Mod.~40, 41 & \lean{coset_stack_L2_le_scalar_dro_L1}, \lean{coset_stack_L2_vs_L1_exact_deficit}, \lean{regime1_pure_sign_character_exists} \\
+Rem.~\ref{rem:readout-sharp} ($\sqrt{2}$ witness) & Paper-Only & --- & Analytic 1-query POVM witness ($n \ge 1$) \\
+\bottomrule
+\end{tabularx}
+\caption{Selected headline theorem-to-symbol traceability from the 43-module Lean~4 formalization (all Lean-tagged symbols verified under \texttt{[propext, Classical.choice, Quot.sound]} by \texttt{verify\_all.py}).}
+\label{tab:traceability}
+\end{table}
+
+{\raggedright
+\begin{thebibliography}{10}
+\bibitem{AaronsonShi2004}
+S.~Aaronson and Y.~Shi, \emph{Quantum Lower Bounds for the Collision and the Element Distinctness Problems}, J.~ACM 51(4), pp.~595--605 (2004).
+\bibitem{BHT1997}
+G.~Brassard, P.~H{\o}yer, and A.~Tapp, \emph{Quantum Algorithm for the Collision Problem}, arXiv:quant-ph/9705002 (1997).
+\bibitem{BHT1998}
+G.~Brassard, P.~H{\o}yer, and A.~Tapp, \emph{Quantum Cryptanalysis of Hash and Claw-Free Functions}, LATIN 1998, LNCS 1380, pp.~163--169 (1998), doi:10.1007/BFb0054319.
+\bibitem{Zhandry2013}
+M.~Zhandry, \emph{A Note on the Quantum Collision and Set Equality Problems}, arXiv:1312.1027 (2013); Quantum Inf.\ Comput.\ 15(7--8), pp.~557--567 (2015).
+\bibitem{Zhandry2019}
+M.~Zhandry, \emph{How to Record Quantum Queries, and Applications to Quantum Indifferentiability}, CRYPTO 2019, LNCS 11693, pp.~239--268 (2019), doi:10.1007/978-3-030-26951-7\_9.
+\bibitem{LiuZhandry2019}
+Q.~Liu and M.~Zhandry, \emph{On Finding Quantum Multi-Collisions}, EUROCRYPT 2019, LNCS 11478, pp.~189--218 (2019), doi:10.1007/978-3-030-17659-4\_7.
+\bibitem{Czajkowski2019}
+J.~Czajkowski, C.~Majenz, C.~Schaffner, and S.~Zur, \emph{Quantum Lazy Sampling and Game-Playing Proofs for Quantum Indifferentiability}, arXiv:1904.11477 (2019/2021).
+\bibitem{HamoudiMagniez2021}
+Y.~Hamoudi and F.~Magniez, \emph{Quantum Time-Space Tradeoff for Finding Multiple Collision Pairs}, arXiv:2002.08944 (2020); TQC 2021, LIPIcs 197, pp.~1:1--1:21, doi:10.4230/LIPIcs.TQC.2021.1; ACM Trans.\ Comput.\ Theory 15(1--2) (2023).
+\bibitem{UnruhAFP2025}
+D.~Unruh, \emph{Compressed Oracles}, Archive of Formal Proofs, December 31, 2025, \url{https://isa-afp.org/entries/Compressed_Oracles.html}.
+\bibitem{DingZhandry2026}
+M.~Ding and M.~Zhandry, \emph{Compressed Oracle Duality: A Simple Framework for Knowing What Quantum Adversaries Know}, arXiv:2611.00609 (2026).
+\end{thebibliography}
+}
+
+\end{document}

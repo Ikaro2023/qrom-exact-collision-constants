@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "title": "Explicit Quantum Collision-Finding Constants in the Standard Bitstring XOR-QROM (Lean 4 Formalization & Research Monograph, Release v22.1)",
+    "upload_type": "software",
+    "publication_date": "2026-12-05",
+    "version": "22.1.0",
+    "license": "MIT",
+    "access_right": "open",
+    "language": "eng",
+    "creators": [
+      {
+        "name": "Kadlec, Robert",
+        "affiliation": "Masaryk University, Brno, Czech Republic",
+        "orcid": "0009-0003-9245-8130"
+      }
+    ],
+    "keywords": [
+      "Quantum Random Oracle Model",
+      "Quantum Collision Finding",
+      "Compressed Oracle Technique",
+      "Post-Quantum Cryptography",
+      "Lean 4 Formalization",
+      "Exact Constants",
+      "Variational Dual Bounds",
+      "Hyperplane Dispersion"
+    ],
+    "description": "Complete machine-checked Lean 4 formalization (Lean v4.16.0, Mathlib a6276f4c6097, pure standard axioms [propext, Classical.choice, Quot.sound], zero logical escapes and zero maxHeartbeats/maxRecDepth overrides across all 43 registered modules) and self-contained LaTeX preprint establishing explicit non-asymptotic and asymptotic constants for quantum collision finding in the literal standard bitstring XOR-QROM: (1) exact sharp query-free readout sqrt(P_find) <= sqrt(P_comp) + sqrt(2/2^n) with zero extra queries; (2) all-T universal bound < 171/500 = 0.342; (3) Deep Regime 2 end-to-end bound strictly below 339/1000 < 17/50 < 40/117 via sign-sensitive 4x4 physical Schur completion and exponential hyperplane dispersion at theta = 19/25, yielding for a 256-bit random oracle (idealized QROM model of SHA-256) P_find(T) <= 0.338885 / 2^64 for all T <= 2^64 and pure-cubic P_find(T) <= (339/1000) * T^3 / 2^256 for all T >= 2^44; (4) explicit standard-model constructions beating BHT 4/27 and subspace 8/27 (Coset Stack C_stack* = 0.324267, literal T=3 witness > 8/27, literal T=5 witness -> 34/2^n with Y*(5) >= 36 - 4*sqrt(17)); (5) exact T=5 V_6 lossless branch-merge Gram obstruction (1 - 2*g^2 < 0) and Regime-1 linear hyperplane reachability; and (6) exact local certificates for the continuous theta = 3/4 variational bracket [0.334821, 0.338516] and exact L^2-vs-L^1 deficit identity.",
+    "related_identifiers": [
+      {
+        "identifier": "arXiv:quant-ph/9705002",
+        "relation": "references",
+        "scheme": "arxiv"
+      },
+      {
+        "identifier": "arXiv:1312.1027",
+        "relation": "references",
+        "scheme": "arxiv"
+      },
+      {
+        "identifier": "10.1007/978-3-030-26951-7_9",
+        "relation": "references",
+        "scheme": "doi"
+      },
+      {
+        "identifier": "arXiv:2002.08944",
+        "relation": "references",
+        "scheme": "arxiv"
+      },
+      {
+        "identifier": "arXiv:2611.00609",
+        "relation": "references",
+        "scheme": "arxiv"
+      },
+      {
+        "identifier": "https://isa-afp.org/entries/Compressed_Oracles.html",
+        "relation": "references",
+        "scheme": "url"
+      }
+    ],
+    "notes": "Reproducible one-command verification via python publication_package/verify_all.py [--write-manifest] — verified on Release v22.1: 43 registered top-level Lean 4 modules (+ 13 transitive helper modules = 56 .lean files, leanprover/lean4:v4.16.0, Mathlib a6276f4c6097675b1cf5ebd49b1146b735f38c02), 57,676 lines scanned, 0 forbidden tokens, lake build QROMExactConstants exit 0, 339/339 unique #print axioms directives pure standard axioms [propext, Classical.choice, Quot.sound], 21/21 paper.tex traceability table symbols verified in pure-axiom audit, and all exact rational constants independently verified. Dual-licensed: MIT for code/Lean 4, CC-BY-4.0 for manuscript and documentation."
+  }
+}

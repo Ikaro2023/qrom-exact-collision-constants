@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+title: "Explicit Quantum Collision-Finding Constants in the Standard Bitstring XOR-QROM: Universal Bounds Below 0.342, Deep Regime 2 Below 0.339, Sharp Query-Free Readout, Gram Obstructions, and Machine-Checked Lean 4 Verification"
+message: "If you use this Lean 4 formalization, exact constants, or publication artifact, please cite it using the metadata below."
+type: software
+version: "22.1.0"
+date-released: "2026-12-05"
+license: MIT
+keywords:
+  - quantum random oracle model
+  - collision finding
+  - compressed oracle technique
+  - Zhandry compressed oracle
+  - post-quantum cryptography
+  - Lean 4
+  - formal verification
+  - exact constants
+  - semidefinite programming
+  - variational calculus
+authors:
+  - family-names: "Kadlec"
+    given-names: "Robert"
+    affiliation: "Masaryk University, Brno, Czech Republic"
+    email: "kadlecr@mail.muni.cz"
+    orcid: "https://orcid.org/0009-0003-9245-8130"
+repository-code: "https://github.com/Ikaro2023/qrom-exact-collision-constants"
+abstract: >-
+  A machine-checked Lean 4 formalization (Lean v4.16.0, pure standard axioms only:
+  propext, Classical.choice, Quot.sound; zero sorry, zero admit, zero sorryAx,
+  zero native_decide, zero ofReduceBool, zero debug.skipKernelTC, zero unsafe,
+  zero implemented_by, zero extern, zero custom axioms, and zero maxHeartbeats/maxRecDepth
+  overrides across all 43 registered modules) establishing explicit non-asymptotic and
+  asymptotic constants for quantum collision finding in the literal standard bitstring
+  XOR-QROM. Headline formally verified results include: (i) an exact sharp query-free
+  readout inequality sqrt(P_find) <= sqrt(P_comp) + sqrt(2 / 2^n) with zero extra queries;
+  (ii) a universal all-T upper bound with leading constant
+  c_all = 40 / (117 * (212973/212992)^3) = 0.34197185... < 171/500 = 0.342;
+  (iii) an unconditional Deep Regime 2 end-to-end bound strictly breaking the exact
+  scalar DRO infimum 40/117 down to c_deep = 618700761229131776 / 1825725367017338913
+  = 0.33887942... < 339/1000 < 17/50, yielding for a 256-bit random oracle (idealized
+  QROM model of SHA-256) P_find(T) <= 0.338885 / 2^64 for all T <= 2^64 and pure-cubic
+  P_find(T) <= (339/1000) * T^3 / 2^256 for all T >= 2^44; (iv) explicit standard-model
+  witnesses beating 8/27 at T = 3 and approaching 34 / 2^n at T = 5 (Y*(5) >= 36 - 4*sqrt(17));
+  (v) an exact 6x6 Gram-matrix obstruction to lossless multi-branch merging of the T = 5 V_6
+  lift; and (vi) exact local certificates for the continuous theta = 3/4 variational bracket
+  [0.334821, 0.338516], an exact L^2-vs-L^1 deficit identity, and Regime-1 linear hyperplane
+  reachability.

@@ -1,0 +1,13 @@
+Creative Commons Attribution 4.0 International (CC-BY-4.0)
+
+Copyright (c) 2026 Robert Kadlec (Masaryk University, Brno, Czech Republic;
+ORCID: 0009-0003-9245-8130).
+
+The manuscript (publication_package/paper.tex, publication_package/paper.pdf)
+and accompanying documentation (README.md, CITATION.cff, zenodo_metadata.json)
+are licensed under the Creative Commons Attribution 4.0 International License.
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+All Lean 4 source files (lean4_formal/) and verification scripts
+(publication_package/verify_all.py) are licensed under the MIT License
+(see LICENSE).
